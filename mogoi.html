@@ -1,0 +1,264 @@
+﻿
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Snake Game 🐍</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: #101820;
+    color: white;
+    font-family: Arial, sans-serif;
+    text-align: center;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.game {
+    padding: 20px;
+}
+
+h1 {
+    color: #00ff88;
+    margin-bottom: 15px;
+}
+
+.score {
+    font-size: 22px;
+    margin-bottom: 15px;
+}
+
+canvas {
+    background: #17252f;
+    border: 3px solid #00ff88;
+    border-radius: 8px;
+    max-width: 100%;
+}
+
+button {
+    background: #00ff88;
+    color: #101820;
+    border: none;
+    padding: 12px 25px;
+    margin: 15px 5px;
+    font-size: 16px;
+    font-weight: bold;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.controls {
+    margin-top: 10px;
+}
+
+.controls button {
+    width: 55px;
+    height: 45px;
+    padding: 5px;
+    font-size: 20px;
+}
+
+p {
+    color: #aaa;
+    margin-top: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="game">
+    <h1>🐍 SNAKE GAME</h1>
+
+    <div class="score">
+        Оноо: <span id="score">0</span>
+    </div>
+
+    <canvas id="canvas" width="400" height="400"></canvas>
+
+    <div>
+        <button onclick="startGame()">▶ Эхлэх</button>
+        <button onclick="pauseGame()">⏸ Түр зогсоох</button>
+    </div>
+
+    <div class="controls">
+        <div>
+            <button onclick="changeDirection('UP')">⬆️</button>
+        </div>
+        <div>
+            <button onclick="changeDirection('LEFT')">⬅️</button>
+            <button onclick="changeDirection('DOWN')">⬇️</button>
+            <button onclick="changeDirection('RIGHT')">➡️</button>
+        </div>
+    </div>
+
+    <p>Сумны товч эсвэл дэлгэцийн товч ашиглан тоглоорой!</p>
+    <h2 id="message"></h2>
+</div>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+const box = 20;
+const size = 20;
+
+let snake = [{x: 200, y: 200}];
+let food = {};
+let direction = "RIGHT";
+let nextDirection = "RIGHT";
+let score = 0;
+let game;
+let running = false;
+let gameOver = false;
+
+function randomFood() {
+    let position;
+
+    do {
+        position = {
+            x: Math.floor(Math.random() * size) * box,
+            y: Math.floor(Math.random() * size) * box
+        };
+    } while (snake.some(part =>
+        part.x === position.x && part.y === position.y
+    ));
+
+    return position;
+}
+
+food = randomFood();
+
+function draw() {
+    ctx.fillStyle = "#17252f";
+    ctx.fillRect(0, 0, 400, 400);
+
+    // Food
+    ctx.fillStyle = "#ff4757";
+    ctx.beginPath();
+    ctx.arc(food.x + 10, food.y + 10, 9, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Snake
+    snake.forEach((part, index) => {
+        ctx.fillStyle = index === 0 ? "#00ff88" : "#00cc70";
+        ctx.fillRect(part.x + 1, part.y + 1, 18, 18);
+    });
+}
+
+function update() {
+    direction = nextDirection;
+
+    let head = {...snake[0]};
+
+    if (direction === "UP") head.y -= box;
+    if (direction === "DOWN") head.y += box;
+    if (direction === "LEFT") head.x -= box;
+    if (direction === "RIGHT") head.x += box;
+
+    // Wall collision
+    if (
+        head.x < 0 || head.x >= 400 ||
+        head.y < 0 || head.y >= 400
+    ) {
+        endGame();
+        return;
+    }
+
+    let eating = head.x === food.x && head.y === food.y;
+
+    // Snake collision
+    let body = eating ? snake : snake.slice(0, -1);
+
+    if (body.some(part => part.x === head.x && part.y === head.y)) {
+        endGame();
+        return;
+    }
+
+    snake.unshift(head);
+
+    if (eating) {
+        score += 10;
+        document.getElementById("score").textContent = score;
+        food = randomFood();
+    } else {
+        snake.pop();
+    }
+
+    draw();
+}
+
+function changeDirection(dir) {
+    if (!running) return;
+
+    if (dir === "UP" && direction !== "DOWN") nextDirection = "UP";
+    if (dir === "DOWN" && direction !== "UP") nextDirection = "DOWN";
+    if (dir === "LEFT" && direction !== "RIGHT") nextDirection = "LEFT";
+    if (dir === "RIGHT" && direction !== "LEFT") nextDirection = "RIGHT";
+}
+
+document.addEventListener("keydown", function(e) {
+    const keys = {
+        ArrowUp: "UP",
+        ArrowDown: "DOWN",
+        ArrowLeft: "LEFT",
+        ArrowRight: "RIGHT"
+    };
+
+    if (keys[e.key]) {
+        e.preventDefault();
+        changeDirection(keys[e.key]);
+    }
+});
+
+function startGame() {
+    clearInterval(game);
+
+    snake = [{x: 200, y: 200}];
+    direction = "RIGHT";
+    nextDirection = "RIGHT";
+    score = 0;
+    gameOver = false;
+    running = true;
+
+    food = randomFood();
+
+    document.getElementById("score").textContent = 0;
+    document.getElementById("message").textContent = "";
+
+    draw();
+    game = setInterval(update, 120);
+}
+
+function pauseGame() {
+    if (!running) return;
+
+    clearInterval(game);
+    running = false;
+    document.getElementById("message").textContent = "⏸ Түр зогссон";
+}
+
+function endGame() {
+    clearInterval(game);
+    running = false;
+    gameOver = true;
+
+    document.getElementById("message").textContent =
+        "💀 GAME OVER! Оноо: " + score;
+}
+
+draw();
+</script>
+
+</body>
+</html>
